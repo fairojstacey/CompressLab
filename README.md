@@ -1,6 +1,7 @@
 # CompressLab – Simple File Compression Tool
 
-A beginner-friendly Operating Systems project demonstrating lossless text compression with Run-Length Encoding (RLE).
+A beginner-friendly Operating Systems project demonstrating lossless text compression with Run-Length Encoding (RLE). 
+here is youtube video link : https://www.youtube.com/watch?v=j1TxO_cRdW0
 
 ## Open the interface
 
