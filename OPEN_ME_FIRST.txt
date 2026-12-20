@@ -1,0 +1,14 @@
+COMPRESSLAB – START HERE
+
+1. Extract this ZIP file.
+2. Open the Simple_File_Compression_Tool folder.
+3. Double-click the main index.html file.
+4. The styled CompressLab interface opens in your browser.
+
+IMPORTANT:
+The main index.html contains its CSS and JavaScript inside the HTML file.
+You do not need to move style.css or app.js. The interface works without a server,
+XAMPP, Python, a database, internet access, or extra libraries.
+
+For the C++ version, see cpp/main.cpp and build_windows.bat.
+For the project report, see docs/Technical_Report.docx.

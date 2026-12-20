@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A simple interactive text file compression simulator using Run-Length Encoding.">
+    <title>CompressLab | File Compression Simulator</title>
+    <style>
+
+/* =========================================
+   1. RESET AND DESIGN TOKENS
+========================================= */
+
+:root {
+    --primary: #4f46e5;
+    --primary-dark: #4338ca;
+    --primary-light: #eef2ff;
+
+    --background: #f5f7fb;
+    --surface: #ffffff;
+    --surface-soft: #f8fafc;
+
+    --text: #172033;
+    --text-secondary: #64748b;
+    --border: #e2e8f0;
+
+    --success: #15803d;
+    --success-bg: #dcfce7;
+
+    --danger: #dc2626;
+    --danger-bg: #fee2e2;
+
+    --warning: #b45309;
+    --warning-bg: #fef3c7;
+
+    --radius: 14px;
+    --shadow: 0 8px 30px rgba(15, 23, 42, 0.05);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 90px;
+}
+
+body {
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    line-height: 1.6;
+}
+
+button,
+input,
+textarea,
+select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.container {
+    width: min(1180px, calc(100% - 40px));
+    margin-inline: auto;
+}
+
+/* =========================================
+   2. HEADER
+========================================= */
+
+.site-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.header-content {
+    min-height: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    background: var(--primary);
+    color: white;
+    border-radius: 12px;
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.brand strong,
+.brand small {
+    display: block;
+}
+
+.brand strong {
+    font-size: 17px;
+}
+
+.brand small {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.main-nav {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+.main-nav a {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    transition: color 0.2s;
+}
+
+.main-nav a:hover {
+    color: var(--primary);
+}
+
+.api-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #94a3b8;
+}
+
+.status-dot.online {
+    background: #22c55e;
+}
+
+.status-dot.offline {
+    background: #ef4444;
+}
+
+/* =========================================
+   3. HERO
+========================================= */
+
+.hero {
+    padding: 85px 0 75px;
+    background:
+        radial-gradient(circle at 85% 20%, rgba(129, 140, 248, 0.25), transparent 30%),
+        linear-gradient(120deg, #111827, #312e81);
+    color: white;
+}
+
+.hero-content {
+    max-width: 1180px;
+}
+
+.eyebrow {
+    display: inline-block;
+    color: #818cf8;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+}
+
+.hero h1 {
+    max-width: 750px;
+    font-size: clamp(34px, 5vw, 58px);
+    line-height: 1.12;
+    letter-spacing: -1.8px;
+    margin-bottom: 20px;
+}
+
+.hero p {
+    max-width: 650px;
+    color: #cbd5e1;
+    font-size: 16px;
+    margin-bottom: 30px;
+}
+
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.button {
+    min-height: 44px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    transition: 0.2s;
+}
+
+.button-primary {
+    color: white;
+    background: var(--primary);
+}
+
+.button-primary:hover {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
+}
+
+.button-secondary {
+    color: var(--text);
+    background: white;
+    border-color: var(--border);
+}
+
+.button-secondary:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.hero .button-secondary {
+    color: white;
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.algorithm-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 38px;
+}
+
+.algorithm-tags span {
+    padding: 6px 12px;
+    border-radius: 30px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e0e7ff;
+    font-size: 11px;
+}
+
+/* =========================================
+   4. OVERVIEW CARDS
+========================================= */
+
+.overview {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-top: -30px;
+    position: relative;
+}
+
+.overview-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    padding: 23px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.overview-icon {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    color: var(--primary);
+    background: var(--primary-light);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.overview-card h3 {
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+
+.overview-card p {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+/* =========================================
+   5. SECTIONS AND PANELS
+========================================= */
+
+.section {
+    padding-top: 85px;
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.section-heading h2 {
+    font-size: clamp(24px, 3vw, 32px);
+    letter-spacing: -0.8px;
+    margin-bottom: 7px;
+}
+
+.section-heading p {
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.module-badge,
+.result-label {
+    padding: 6px 12px;
+    border-radius: 30px;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.simulator-layout {
+    display: grid;
+    grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.5fr);
+    align-items: start;
+    gap: 22px;
+}
+
+.panel {
+    min-width: 0;
+    padding: 25px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.panel-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.panel-heading h3 {
+    font-size: 16px;
+    margin-bottom: 3px;
+}
+
+.panel-heading p {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+/* =========================================
+   6. FORMS
+========================================= */
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 18px;
+}
+
+.form-group label {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+    width: 100%;
+    min-height: 43px;
+    padding: 10px 12px;
+    color: var(--text);
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    outline: none;
+    font-size: 13px;
+}
+
+.form-group textarea {
+    resize: vertical;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+.form-group small {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.event-builder {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.divider {
+    height: 1px;
+    background: var(--border);
+    margin: 22px 0;
+}
+
+.button-full {
+    width: 100%;
+}
+
+.text-button {
+    color: var(--primary);
+    border: none;
+    background: transparent;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.text-button:hover {
+    text-decoration: underline;
+}
+
+/* =========================================
+   7. WORKLOAD EVENTS
+========================================= */
+
+.event-list-container {
+    padding: 15px;
+    margin: 20px 0;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.event-list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.event-list-header strong {
+    font-size: 12px;
+}
+
+.event-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.event-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 11px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 11px;
+}
+
+.event-item-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.event-type {
+    padding: 3px 7px;
+    border-radius: 5px;
+    font-size: 9px;
+    font-weight: 800;
+}
+
+.event-type.allocate {
+    color: var(--success);
+    background: var(--success-bg);
+}
+
+.event-type.deallocate {
+    color: var(--warning);
+    background: var(--warning-bg);
+}
+
+.remove-event {
+    color: var(--danger);
+    background: transparent;
+    border: none;
+    font-size: 17px;
+}
+
+.empty-message {
+    color: var(--text-secondary);
+    font-size: 11px;
+    text-align: center;
+    padding: 12px;
+}
+
+/* =========================================
+   8. RESULTS
+========================================= */
+
+.empty-state {
+    min-height: 290px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+    text-align: center;
+}
+
+.empty-icon {
+    width: 55px;
+    height: 55px;
+    display: grid;
+    place-items: center;
+    border-radius: 16px;
+    color: var(--primary);
+    background: var(--primary-light);
+    font-size: 25px;
+    margin-bottom: 15px;
+}
+
+.empty-state h3 {
+    font-size: 16px;
+    margin-bottom: 7px;
+}
+
+.empty-state p {
+    max-width: 300px;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.message {
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    border-radius: 8px;
+    font-size: 12px;
+}
+
+.message.error {
+    color: var(--danger);
+    background: var(--danger-bg);
+}
+
+.message.success {
+    color: var(--success);
+    background: var(--success-bg);
+}
+
+.hidden {
+    display: none !important;
+}
+
+.results-content {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.results-subheading {
+    font-size: 13px;
+    margin-bottom: 10px;
+}
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.data-table th {
+    color: var(--text-secondary);
+    background: var(--surface-soft);
+    font-weight: 700;
+}
+
+.data-table th,
+.data-table td {
+    padding: 12px 13px;
+    border-bottom: 1px solid var(--border);
+}
+
+.data-table tr:last-child td {
+    border-bottom: none;
+}
+
+.data-table td:first-child {
+    font-weight: 700;
+}
+
+.data-table .best-value {
+    color: var(--success);
+    font-weight: 800;
+}
+
+.metric-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.metric-card {
+    padding: 14px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+
+.metric-card span {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 10px;
+    margin-bottom: 5px;
+}
+
+.metric-card strong {
+    font-size: 19px;
+    letter-spacing: -0.5px;
+}
+
+.metric-card small {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 10px;
+}
+
+.info-card {
+    padding: 17px;
+    margin-top: 25px;
+    background: var(--primary-light);
+    border-radius: 10px;
+}
+
+.info-card h4 {
+    font-size: 12px;
+    margin-bottom: 10px;
+}
+
+.info-card ul {
+    padding-left: 17px;
+    color: #475569;
+    font-size: 11px;
+}
+
+.info-card li + li {
+    margin-top: 7px;
+}
+
+/* =========================================
+   9. PAGE REPLACEMENT TRACE
+========================================= */
+
+.trace-section {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.trace-algorithm {
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+
+.trace-algorithm h4 {
+    font-size: 13px;
+    margin-bottom: 12px;
+}
+
+.trace-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    margin-bottom: 12px;
+}
+
+.trace-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    text-align: center;
+}
+
+.trace-table th,
+.trace-table td {
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+}
+
+.trace-table th {
+    background: var(--surface-soft);
+    color: var(--text-secondary);
+}
+
+.trace-table td.fault {
+    color: var(--danger);
+    background: var(--danger-bg);
+    font-weight: 800;
+}
+
+.trace-table td.hit {
+    color: var(--success);
+    background: var(--success-bg);
+    font-weight: 800;
+}
+
+.frame-cell {
+    min-width: 38px;
+}
+
+/* =========================================
+   10. FOOTER
+========================================= */
+
+.site-footer {
+    margin-top: 100px;
+    padding: 30px 0;
+    background: #111827;
+    color: white;
+}
+
+.footer-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+}
+
+.footer-content strong {
+    font-size: 15px;
+}
+
+.footer-content p {
+    color: #94a3b8;
+    font-size: 11px;
+}
+
+/* =========================================
+   11. RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 900px) {
+    .simulator-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .overview {
+        grid-template-columns: 1fr;
+    }
+
+    .overview-card {
+        padding: 17px;
+    }
+}
+
+@media (max-width: 650px) {
+    .container {
+        width: min(100% - 28px, 1180px);
+    }
+
+    .header-content {
+        min-height: 68px;
+        flex-wrap: wrap;
+        padding: 12px 0;
+    }
+
+    .main-nav {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .main-nav a {
+        font-size: 11px;
+    }
+
+    .api-status {
+        font-size: 10px;
+    }
+
+    .hero {
+        padding: 65px 0 60px;
+    }
+
+    .hero h1 {
+        letter-spacing: -1px;
+    }
+
+    .hero p {
+        font-size: 14px;
+    }
+
+    .section {
+        padding-top: 60px;
+    }
+
+    .section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .panel {
+        padding: 17px;
+    }
+
+    .metric-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .footer-content {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 400px) {
+    .event-builder {
+        grid-template-columns: 1fr;
+    }
+
+    .metric-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .hero-actions .button {
+        width: 100%;
+    }
+}
+
+
+/* =========================================
+   COMPRESSLAB MODULE ADDITIONS
+   The main dashboard uses the same layout and design rules as the reference simulator.
+========================================= */
+
+.button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+    transform: none;
+}
+
+.button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.button-row .button {
+    flex: 1 1 150px;
+}
+
+.secondary-actions {
+    display: flex;
+    gap: 20px;
+    margin-top: 13px;
+}
+
+.file-name,
+#file-name {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.form-group input[type="file"] {
+    padding: 9px;
+    background: var(--surface-soft);
+    border: 1px dashed #cbd5e1;
+    font-size: 11px;
+}
+
+.output-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 20px 0 9px;
+}
+
+.output-heading h4 {
+    font-size: 13px;
+    margin-bottom: 3px;
+}
+
+.output-heading span {
+    color: var(--text-secondary);
+    font-size: 10px;
+}
+
+.output-chip {
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: var(--primary-light);
+    color: var(--primary) !important;
+    font-size: 9px !important;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+}
+
+.output-area {
+    width: 100%;
+    min-height: 190px;
+    padding: 12px;
+    resize: vertical;
+    color: var(--text);
+    background: #fbfcff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    outline: none;
+    font: 12px/1.6 Consolas, "Courier New", monospace;
+}
+
+.output-area:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+.output-actions {
+    margin-top: 12px;
+}
+
+.message.warning {
+    color: var(--warning);
+    background: var(--warning-bg);
+}
+
+.result-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 18px;
+    padding: 12px;
+    border-radius: 8px;
+    background: #fffbeb;
+}
+
+.note-icon {
+    width: 18px;
+    height: 18px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.result-note p {
+    color: #92400e;
+    font-size: 10px;
+}
+
+.process-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.process-card {
+    padding: 23px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.process-number {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    margin-bottom: 15px;
+    border-radius: 9px;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.process-card h3 {
+    margin-bottom: 7px;
+    font-size: 14px;
+}
+
+.process-card p {
+    min-height: 60px;
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.mini-code {
+    margin-top: 14px;
+    padding: 11px;
+    border-radius: 7px;
+    background: #111827;
+    color: #c7d2fe;
+    font: 11px Consolas, "Courier New", monospace;
+    overflow-wrap: anywhere;
+}
+
+.mini-code span {
+    color: #94a3b8;
+}
+
+.how-section {
+    margin-top: 85px;
+    padding: 70px 0 78px;
+    background: #ffffff;
+    border-top: 1px solid var(--border);
+}
+
+.empty-state {
+    min-height: 350px;
+}
+
+.input-panel .info-card {
+    margin-top: 24px;
+}
+
+@media (max-width: 900px) {
+    .process-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .process-card p {
+        min-height: 0;
+    }
+}
+
+@media (max-width: 650px) {
+    .button-row .button {
+        flex-basis: 100%;
+    }
+
+    .how-section {
+        padding: 55px 0;
+    }
+
+    .process-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* Keep the footer directly under the algorithm section, as in the reference layout. */
+.site-footer { margin-top: 0; }
+
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-content">
+            <a href="#top" class="brand" aria-label="CompressLab home">
+                <span class="brand-icon">C</span>
+                <span>
+                    <strong>CompressLab</strong>
+                    <small>Operating Systems Project</small>
+                </span>
+            </a>
+
+            <nav class="main-nav" aria-label="Main navigation">
+                <a href="#compression">Compression Studio</a>
+                <a href="#how-it-works">How RLE Works</a>
+            </nav>
+
+            <div class="api-status">
+                <span class="status-dot online"></span>
+                <span>Ready in Browser</span>
+            </div>
+        </div>
+    </header>
+
+    <main id="top">
+        <section class="hero">
+            <div class="container hero-content">
+                <span class="eyebrow">INTERACTIVE OS PROJECT</span>
+                <h1>Simple File Compression.</h1>
+                <p>
+                    Explore lossless text compression with Run-Length Encoding.
+                    Enter your own text or upload a file, run the compression,
+                    and restore the original content in your browser.
+                </p>
+
+                <div class="hero-actions">
+                    <a href="#compression" class="button button-primary">
+                        Open Compression Studio
+                    </a>
+                    <a href="#how-it-works" class="button button-secondary">
+                        Learn the Algorithm
+                    </a>
+                </div>
+
+                <div class="algorithm-tags">
+                    <span>Run-Length Encoding</span>
+                    <span>Lossless Compression</span>
+                    <span>C++17</span>
+                    <span>JavaScript</span>
+                    <span>No Server Required</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="container overview" aria-label="Project features">
+            <article class="overview-card">
+                <span class="overview-icon">01</span>
+                <div>
+                    <h3>Load a Text File</h3>
+                    <p>Upload a .txt file or type text directly into the simulator.</p>
+                </div>
+            </article>
+
+            <article class="overview-card">
+                <span class="overview-icon">02</span>
+                <div>
+                    <h3>Compress with RLE</h3>
+                    <p>Consecutive repeated characters are stored as count-character groups.</p>
+                </div>
+            </article>
+
+            <article class="overview-card">
+                <span class="overview-icon">03</span>
+                <div>
+                    <h3>Restore the Original</h3>
+                    <p>Decompress the result, then copy or download the restored file.</p>
+                </div>
+            </article>
+        </section>
+
+        <section id="compression" class="section container">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">MAIN MODULE</span>
+                    <h2>File Compression Simulator</h2>
+                    <p>Enter text or upload a file, choose an operation, and inspect the result.</p>
+                </div>
+                <span class="module-badge">RLE Compression</span>
+            </div>
+
+            <div class="simulator-layout">
+                <section class="panel input-panel" aria-labelledby="input-heading">
+                    <div class="panel-heading">
+                        <div>
+                            <h3 id="input-heading">Simulation Configuration</h3>
+                            <p>Choose a text file or enter your own content.</p>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="file-input">Upload Text File</label>
+                        <input type="file" id="file-input" accept=".txt,.rle,text/plain">
+                        <small id="file-name">No file selected. You can also type text below.</small>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <div class="form-group">
+                        <label for="input-text">Input Text</label>
+                        <textarea id="input-text" rows="7" spellcheck="false" placeholder="Type or paste text here...">AAAAABBBCC</textarea>
+                        <small id="input-details">10 characters · 10 bytes</small>
+                    </div>
+
+                    <div class="button-row">
+                        <button type="button" id="compress-button" class="button button-primary">
+                            Compress Text
+                        </button>
+                        <button type="button" id="decompress-button" class="button button-secondary">
+                            Decompress Text
+                        </button>
+                    </div>
+
+                    <div class="secondary-actions">
+                        <button type="button" id="example-button" class="text-button">Load Example</button>
+                        <button type="button" id="clear-button" class="text-button">Clear Input</button>
+                    </div>
+
+                    <div class="info-card">
+                        <h4>Algorithm Overview</h4>
+                        <ul>
+                            <li><strong>RLE:</strong> Counts consecutive copies of the same character.</li>
+                            <li><strong>Format:</strong> Each group is stored as count#character.</li>
+                            <li><strong>Best for:</strong> Text with many repeated characters in a row.</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <section class="panel results-panel" aria-labelledby="results-heading">
+                    <div class="panel-heading">
+                        <div>
+                            <h3 id="results-heading">Compression Results</h3>
+                            <p>Output, file size, and compression status.</p>
+                        </div>
+                        <span class="result-label">
+                            <span class="status-dot online"></span>
+                            LIVE RESULTS
+                        </span>
+                    </div>
+
+                    <div id="message" class="message hidden" role="status" aria-live="polite"></div>
+
+                    <div id="empty-state" class="empty-state">
+                        <div class="empty-icon">⇄</div>
+                        <h3>Awaiting Operation</h3>
+                        <p>Enter text on the left, then choose Compress Text or Decompress Text to see the result here.</p>
+                    </div>
+
+                    <div id="result-area">
+                        <div class="metric-grid">
+                            <div class="metric-card">
+                                <span>Input Size</span>
+                                <strong id="input-size">0 B</strong>
+                                <small>Before operation</small>
+                            </div>
+                            <div class="metric-card">
+                                <span>Output Size</span>
+                                <strong id="output-size">0 B</strong>
+                                <small>After operation</small>
+                            </div>
+                            <div class="metric-card">
+                                <span>Size Change</span>
+                                <strong id="size-change">—</strong>
+                                <small id="size-label">No operation yet</small>
+                            </div>
+                        </div>
+
+                        <div class="output-heading">
+                            <div>
+                                <h4>Generated Output</h4>
+                                <span id="output-details">No output generated yet.</span>
+                            </div>
+                            <span class="output-chip">RESULT</span>
+                        </div>
+
+                        <textarea id="output-text" class="output-area" rows="9" readonly spellcheck="false"></textarea>
+
+                        <div class="button-row output-actions">
+                            <button type="button" id="copy-button" class="button button-secondary" disabled>Copy Output</button>
+                            <button type="button" id="download-button" class="button button-primary" disabled>Download Output</button>
+                        </div>
+
+                        <div id="result-note" class="result-note">
+                            <span class="note-icon">i</span>
+                            <p>RLE is most effective when characters repeat consecutively. Some text may become larger after compression.</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </section>
+
+        <section id="how-it-works" class="how-section">
+            <div class="container">
+                <div class="section-heading">
+                    <div>
+                        <span class="eyebrow">THE ALGORITHM</span>
+                        <h2>How Run-Length Encoding Works</h2>
+                        <p>A simple three-step process converts repeated characters into compact groups.</p>
+                    </div>
+                </div>
+
+                <div class="process-grid">
+                    <article class="process-card">
+                        <span class="process-number">01</span>
+                        <h3>Find Repeated Characters</h3>
+                        <p>The program scans the text from left to right and counts consecutive matching characters.</p>
+                        <div class="mini-code">AAAAA <span>→ 5 copies of A</span></div>
+                    </article>
+
+                    <article class="process-card">
+                        <span class="process-number">02</span>
+                        <h3>Store the Count</h3>
+                        <p>Each group is written as a number, a separator, and the repeated character.</p>
+                        <div class="mini-code">5#A &nbsp; 3#B &nbsp; 2#C</div>
+                    </article>
+
+                    <article class="process-card">
+                        <span class="process-number">03</span>
+                        <h3>Restore the Original</h3>
+                        <p>During decompression, each character is repeated according to its stored count.</p>
+                        <div class="mini-code">5#A3#B2#C <span>→ AAAAABBBCC</span></div>
+                    </article>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-content">
+            <div>
+                <strong>CompressLab</strong>
+                <p>Simple File Compression Tool · C++17 & JavaScript</p>
+            </div>
+            <p>Built for Operating Systems learning and experimentation.</p>
+        </div>
+    </footer>
+    <script>
+"use strict";
+
+const inputText = document.getElementById("input-text");
+const outputText = document.getElementById("output-text");
+const fileInput = document.getElementById("file-input");
+const fileName = document.getElementById("file-name");
+const inputDetails = document.getElementById("input-details");
+const message = document.getElementById("message");
+const emptyState = document.getElementById("empty-state");
+const resultArea = document.getElementById("result-area");
+const copyButton = document.getElementById("copy-button");
+const downloadButton = document.getElementById("download-button");
+
+const inputSize = document.getElementById("input-size");
+const outputSize = document.getElementById("output-size");
+const sizeChange = document.getElementById("size-change");
+const sizeLabel = document.getElementById("size-label");
+const outputDetails = document.getElementById("output-details");
+
+let downloadName = "compressed.rle";
+let currentOperation = "";
+
+function bytesOf(text) {
+    return new TextEncoder().encode(text).length;
+}
+
+function formatBytes(bytes) {
+    if (bytes < 1024) return `${bytes} B`;
+    return `${(bytes / 1024).toFixed(2)} KB`;
+}
+
+function showMessage(text, type = "success") {
+    message.textContent = text;
+    message.className = `message ${type}`;
+}
+
+function clearMessage() {
+    message.textContent = "";
+    message.className = "message hidden";
+}
+
+function showResults() {
+    emptyState.classList.add("hidden");
+    resultArea.classList.remove("hidden");
+}
+
+function refreshInputDetails() {
+    const text = inputText.value;
+    inputDetails.textContent = `${Array.from(text).length} characters · ${formatBytes(bytesOf(text))}`;
+}
+
+function clearResult() {
+    outputText.value = "";
+    currentOperation = "";
+    copyButton.disabled = true;
+    downloadButton.disabled = true;
+    outputDetails.textContent = "No output generated yet.";
+    outputSize.textContent = "0 B";
+    sizeChange.textContent = "—";
+    sizeLabel.textContent = "No operation yet";
+    resultArea.classList.remove("hidden");
+    emptyState.classList.remove("hidden");
+}
+
+function compressRLE(text) {
+    const characters = Array.from(text);
+    let compressed = "";
+
+    for (let i = 0; i < characters.length;) {
+        let count = 1;
+        while (i + count < characters.length && characters[i] === characters[i + count]) {
+            count++;
+        }
+        compressed += `${count}#${characters[i]}`;
+        i += count;
+    }
+
+    return compressed;
+}
+
+function decompressRLE(text) {
+    const characters = Array.from(text);
+    let restored = "";
+    let restoredLength = 0;
+    let index = 0;
+    const maxCharacters = 2_000_000;
+
+    while (index < characters.length) {
+        let countText = "";
+
+        while (index < characters.length && /^[0-9]$/.test(characters[index])) {
+            countText += characters[index];
+            index++;
+        }
+
+        if (!countText || index >= characters.length || characters[index] !== "#") {
+            throw new Error("Invalid RLE format. Each group must use count#character.");
+        }
+        index++;
+
+        if (index >= characters.length) {
+            throw new Error("Compressed text is incomplete. A character is missing after #.");
+        }
+
+        const count = Number(countText);
+        if (!Number.isSafeInteger(count) || count < 1 || count > maxCharacters) {
+            throw new Error("Invalid character count. Please check the compressed text.");
+        }
+
+        const character = characters[index];
+        index++;
+
+        if (restoredLength + count > maxCharacters) {
+            throw new Error("The restored text is too large for this browser demo.");
+        }
+
+        restored += character.repeat(count);
+        restoredLength += count;
+    }
+
+    return restored;
+}
+
+function updateMetrics(source, result, operation) {
+    const before = bytesOf(source);
+    const after = bytesOf(result);
+
+    inputSize.textContent = formatBytes(before);
+    outputSize.textContent = formatBytes(after);
+
+    if (operation === "compress") {
+        const change = before === 0 ? 0 : ((before - after) / before) * 100;
+        sizeChange.textContent = `${change >= 0 ? "" : "+"}${change.toFixed(1)}%`;
+        sizeLabel.textContent = change >= 0 ? "Space saved" : "Size increased";
+    } else {
+        const change = before === 0 ? 0 : ((after - before) / before) * 100;
+        sizeChange.textContent = `${change.toFixed(1)}%`;
+        sizeLabel.textContent = "Restored size change";
+    }
+}
+
+function runCompression() {
+    const original = inputText.value;
+    if (!original) {
+        showMessage("Please type some text or upload a text file first.", "error");
+        inputText.focus();
+        return;
+    }
+
+    const compressed = compressRLE(original);
+    outputText.value = compressed;
+    currentOperation = "compress";
+    downloadName = "compressed.rle";
+    updateMetrics(original, compressed, "compress");
+    outputDetails.textContent = `${Array.from(compressed).length} characters · RLE compressed text`;
+    copyButton.disabled = false;
+    downloadButton.disabled = false;
+    showResults();
+
+    const saved = ((bytesOf(original) - bytesOf(compressed)) / bytesOf(original)) * 100;
+    if (saved > 0) {
+        showMessage(`Compression complete. The output is ${saved.toFixed(1)}% smaller than the input.`, "success");
+    } else if (saved < 0) {
+        showMessage(`Compression complete. This text became ${Math.abs(saved).toFixed(1)}% larger because it has few repeated characters.`, "error");
+    } else {
+        showMessage("Compression complete. The input and output sizes are equal.", "success");
+    }
+}
+
+function runDecompression() {
+    const compressed = inputText.value;
+    if (!compressed) {
+        showMessage("Please paste compressed RLE text or upload an .rle file first.", "error");
+        inputText.focus();
+        return;
+    }
+
+    try {
+        const restored = decompressRLE(compressed);
+        outputText.value = restored;
+        currentOperation = "decompress";
+        downloadName = "restored.txt";
+        updateMetrics(compressed, restored, "decompress");
+        outputDetails.textContent = `${Array.from(restored).length} characters · Restored original text`;
+        copyButton.disabled = false;
+        downloadButton.disabled = false;
+        showResults();
+        showMessage("Decompression complete. The original text has been restored.", "success");
+    } catch (error) {
+        clearResult();
+        showMessage(error.message, "error");
+    }
+}
+
+function downloadOutput() {
+    if (!outputText.value) return;
+
+    const blob = new Blob([outputText.value], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = downloadName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+}
+
+async function copyOutput() {
+    if (!outputText.value) return;
+
+    try {
+        await navigator.clipboard.writeText(outputText.value);
+        showMessage("Output copied to clipboard.", "success");
+    } catch (_error) {
+        outputText.focus();
+        outputText.select();
+        showMessage("Output selected. Press Ctrl+C to copy it.", "error");
+    }
+}
+
+fileInput.addEventListener("change", () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+        inputText.value = String(reader.result ?? "");
+        fileName.textContent = `Loaded file: ${file.name}`;
+        refreshInputDetails();
+        clearResult();
+        showMessage(`File loaded successfully: ${file.name}`, "success");
+    };
+    reader.onerror = () => showMessage("The selected file could not be read.", "error");
+    reader.readAsText(file);
+});
+
+inputText.addEventListener("input", () => {
+    refreshInputDetails();
+    clearResult();
+    clearMessage();
+});
+
+document.getElementById("compress-button").addEventListener("click", runCompression);
+document.getElementById("decompress-button").addEventListener("click", runDecompression);
+document.getElementById("copy-button").addEventListener("click", copyOutput);
+document.getElementById("download-button").addEventListener("click", downloadOutput);
+
+document.getElementById("example-button").addEventListener("click", () => {
+    inputText.value = "AAAAABBBCC";
+    fileInput.value = "";
+    fileName.textContent = "Example text loaded.";
+    refreshInputDetails();
+    clearResult();
+    showMessage("Example loaded. Click Compress Text to see the RLE result.", "success");
+});
+
+document.getElementById("clear-button").addEventListener("click", () => {
+    inputText.value = "";
+    fileInput.value = "";
+    fileName.textContent = "No file selected. You can also type text below.";
+    refreshInputDetails();
+    clearResult();
+    clearMessage();
+});
+
+refreshInputDetails();
+clearResult();
+
+    </script>
+</body>
+</html>
